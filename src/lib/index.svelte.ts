@@ -142,9 +142,11 @@ export function persistedState<T>(key: string, initialValue: T, options: Options
 	const storageArea = browser ? getStorage(storage, finalCookieOptions) : null;
 
 	let storedValue: T;
+	let lastSerialized: string | null = null;
 
 	try {
 		const item = storageArea?.getItem(key);
+		lastSerialized = item ?? null;
 		storedValue = item ? beforeRead(serializer.parse(item)) : initialValue;
 	} catch (error) {
 		onParseError(error);
@@ -152,7 +154,6 @@ export function persistedState<T>(key: string, initialValue: T, options: Options
 	}
 
 	let state = $state(storedValue);
-	let lastSerialized: string | null = storageArea?.getItem(key) ?? null;
 
 	function updateStorage(value: T) {
 		try {
