@@ -115,6 +115,33 @@ describe('persistedState', () => {
 		expect(state.current).toBe('initialValue');
 	});
 
+	it('should handle storage read errors', async () => {
+		const onParseError = vi.fn();
+		const mockStorageArea = {
+			getItem: vi.fn(() => {
+				throw new DOMException('Access denied', 'SecurityError');
+			}),
+			setItem: vi.fn(),
+			removeItem: vi.fn(),
+			clear: vi.fn()
+		};
+
+		vi.spyOn(window, 'localStorage', 'get').mockReturnValue(mockStorageArea as any);
+
+		const state = persistedState<string>('testKey', 'initialValue', { onParseError });
+		await waitForNextTick();
+
+		expect(onParseError).toHaveBeenCalled();
+		expect(state.current).toBe('initialValue');
+
+		state.current = 'newValue';
+		await waitForNextTick();
+
+		expect(mockStorageArea.setItem).toHaveBeenCalledWith('testKey', '"newValue"');
+
+		vi.restoreAllMocks();
+	});
+
 	it('should handle write errors', async () => {
 		const onWriteError = vi.fn();
 		const mockStorageArea = {
